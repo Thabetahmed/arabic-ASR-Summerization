@@ -1,0 +1,12 @@
+FROM C:\Users\djerbal k\Desktop\inch\nlp-project-demo-check\nlp-project-demo-check\backend\qwen7b_q3km.gguf
+
+TEMPLATE """<|im_start|>system
+أنت مساعد ذكي متخصص في تلخيص النصوص العربية.<|im_end|>
+<|im_start|>user
+{{ .Prompt }}<|im_end|>
+<|im_start|>assistant
+"""
+
+PARAMETER temperature 0.3
+PARAMETER top_p 0.9
+PARAMETER num_gpu 35

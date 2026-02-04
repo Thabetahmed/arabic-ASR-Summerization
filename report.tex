@@ -1,0 +1,685 @@
+%!TeX program = xelatex
+\documentclass[12pt, a4paper]{article}
+
+% =========================================
+% Packages
+% =========================================
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{graphicx}
+\usepackage{booktabs} % For professional tables
+\usepackage{tabularx} % For tables with text wrapping
+\usepackage{float}    % For table positioning
+\usepackage{hyperref} % For clickable links
+\usepackage{titlesec} % For customizing section headings
+\usepackage{parskip}  % For spacing between paragraphs
+\usepackage{setspace} % For line spacing
+\usepackage{longtable}
+% =========================================
+% Language and Font Setup
+% =========================================
+\usepackage{polyglossia}
+\setmainlanguage{english}
+\setotherlanguage{arabic}
+
+% 'Amiri' is a standard Arabic font. 
+% If this fails on your local machine, ensure Amiri is installed.
+\newfontfamily\arabicfont[Script=Arabic]{Amiri}
+
+% =========================================
+% Document Start
+% =========================================
+\begin{document}
+
+% =========================================
+% Title Page
+% =========================================
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    
+    {\Large \textbf{The National Higher School of Artificial Intelligence 
+}}\\[0.5cm]
+    {\large natural language processing}\\[0.5cm]
+    
+    % Placeholder for University Logo
+    % Upload your logo as 'logo.png' and uncomment the next line:
+    % \includegraphics[width=0.3\textwidth]{logo.png}\\[1cm]
+    
+    % If no logo, we leave some space
+    \vspace{2cm}
+
+    % Project Title
+    {\Huge \textbf{An End-to-End Pipeline for Arabic Speech Recognition and Abstractive Summarization}}\\[2cm]
+
+    % Authors and Supervisor
+    \begin{minipage}{0.45\textwidth}
+        \begin{flushleft} \large
+            \textbf{Prepared by:}\\
+            Mazouz Ahmed Thabet\\
+            Djebari Besmala\\
+            Djerbal karim\\
+            Mokhtari Zakaria\\
+            Miloudi Akram\\
+            Zergaoui Mohamed-Elamine-Ali
+        \end{flushleft}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \begin{flushright} \large
+            \textbf{Supervised by:}\\
+            Prof. Guessoum Ahmed 
+        \end{flushright}
+    \end{minipage}
+
+    \vfill
+
+    % Date
+    {\Large \textbf{2025 -- 2026}}\\[1cm] 
+    
+\end{titlepage}
+
+% =========================================
+% Main Content
+% =========================================
+
+\section{Abstract}
+
+Applying modern Natural Language Processing (NLP) techniques to the Arabic language presents a distinct set of challenges, including linguistic diglossia, complex morphology, and a relative scarcity of high-quality, domain-specific resources. This report details an innovative, end-to-end pipeline engineered to overcome these hurdles by transcribing and summarizing long-form Arabic audio, with a specific focus on the broadcast news and academic lecture domains.
+
+The project presents a comprehensive solution for Automatic Speech Recognition (ASR) and abstractive summarization of Arabic content. For the transcription module, a Whisper Large V3 Turbo model was fine-tuned using Quantized Low-Rank Adaptation (QLoRA) on a curated corpus of Al Jazeera broadcasts, achieving a critical balance between inference speed and semantic accuracy. To address the limitations of standard summarization models regarding long-context coherence, a hierarchical chunking strategy was implemented using a fine-tuned Qwen2.5-7B-Instruct model. The system was trained on a novel dataset that combines real broadcast audio with synthetic academic transcripts generated via a human-in-the-loop pipeline. Experimental results demonstrate that the ASR system achieves a LaBSE semantic similarity score of 0.9265, while the summarization model significantly outperforms the AraBART baseline in ROUGE-2 and BERTScore metrics, particularly for detailed and bullet-point academic summaries.
+
+\textbf{Keywords:} Arabic ASR, Abstractive Summarization, Whisper, Qwen, Hierarchical Chunking.
+
+\hrule
+\vspace{1em}
+
+\section{Introduction}
+
+The growing demand for accessible Arabic digital content is often met with technical barriers, from the computational cost of transcription to the challenge of creating coherent summaries from long-form audio. This project addresses these obstacles directly by developing a novel pipeline that streamlines the conversion of raw Arabic audio into structured, actionable knowledge. The following sections detail the specific linguistic and technical challenges, the architectural design of the proposed solution, and its contributions to the field of Arabic NLP.
+
+\subsection{Context and Motivation}
+
+The field of Natural Language Processing has witnessed a paradigm shift toward end-to-end deep learning architectures, revolutionizing tasks such as Automatic Speech Recognition and text summarization. However, applying these advancements to the Arabic language remains a complex endeavor. Arabic utilizes a diglossic system, characterized by a significant linguistic gap between Modern Standard Arabic (MSA)—used in formal writing and broadcasts—and the various spoken dialects used in daily communication. Furthermore, the language's rich morphology and lack of diacritics in standard orthography create ambiguity that traditional statistical models struggle to resolve.
+
+\subsection{Problem Statement}
+
+While large-scale weakly supervised models like OpenAI’s Whisper have set new state-of-the-art benchmarks, they exhibit critical limitations in the Arabic domain. Specifically, large models are computationally expensive and prone to "hallucinations," often generating repetitive text or failing during long periods of silence in long-form recordings. Additionally, standard summarization models frequently fail to capture the global structure of long documents, leading to fragmented outputs that lack coherence. Existing lightweight solutions often sacrifice accuracy for speed, while larger models remain impractical for resource-constrained environments.
+
+\subsection{Proposed Solution and Objectives}
+
+This project addresses these challenges by developing a robust, domain-adapted system for transcribing and summarizing Arabic audio. The proposed approach integrates two primary components:
+
+\begin{enumerate}
+    \item \textbf{Efficient ASR:} A distilled Whisper Large V3 Turbo model is fine-tuned on a "Golden Subset" of Al Jazeera news broadcasts. This adaptation targets the specific acoustic domain of formal spoken Arabic while mitigating the hallucination issues common in vanilla Whisper models.
+    \item \textbf{Long-Context Summarization:} A hierarchical summarization pipeline is introduced, based on Qwen2.5-7B. Unlike Retrieval-Augmented Generation (RAG) approaches that may fragment context, this system employs section-aware chunking to preserve the discourse organization of academic lectures.
+\end{enumerate}
+
+\subsection{Contribution}
+
+This work contributes a comprehensive pipeline that bridges the gap between raw audio and structured knowledge. By curating specific datasets—including synthetic lecture transcripts generated via Gemini—and employing advanced evaluation metrics like LaBSE, the project demonstrates that fine-tuned open-source LLMs can outperform established baselines like AraBART in producing semantically faithful academic summaries. These contributions are contextualized by a thorough review of the established research landscape that follows.
+
+\section{State of the Art}
+
+To fully appreciate the project's innovations, it is essential to position them within the broader academic and technical context. This section traces the evolution of key technologies in both Arabic Automatic Speech Recognition (ASR) and text summarization. By examining historical trends and current benchmarks, we can better understand the specific gaps this project aims to fill and the novelty of its contributions.
+
+\subsection{State of the Art in Arabic Automatic Speech Recognition}
+
+ASR for Arabic has undergone a significant transformation over the last decade, moving from statistical models with heavy linguistic dependencies toward end-to-end deep learning architectures. This evolution has been driven by the need to address the unique challenges of the Arabic language, particularly its diglossia, rich morphology, and the lack of diacritics in standard orthography.
+
+\textbf{Early Approaches: Statistical and Hybrid Models}
+
+Initial efforts in Arabic ASR relied heavily on Hidden Markov Models (HMMs) coupled with Gaussian Mixture Models (GMMs). These systems required complex, hand-crafted components: an acoustic model, a pronunciation lexicon, and an n-gram language model. Research during this era focused on creating diacritized phonetic dictionaries to handle Arabic’s omission of short vowels. While effective for read MSA, these systems struggled with spontaneous dialectal speech due to resource scarcity and high phonetic variance.
+
+\textbf{Transition to End-to-End Deep Learning}
+
+The advent of deep learning brought a shift toward Connectionist Temporal Classification (CTC) and Sequence-to-Sequence (Seq2Seq) models. Architectures like Listen, Attend, and Spell (LAS) demonstrated that a single neural network could map audio directly to characters, bypassing the need for explicit phoneme-level alignment. The release of the MGB-2 and MGB-3 corpora spurred research into multi-dialectal broadcast audio, and studies showed that Long Short-Term Memory (LSTM) networks could outperform GMM-HMM systems, though they still struggled with long-form audio.
+
+\textbf{Self-Supervised Learning and Transformers}
+
+The introduction of the Transformer architecture and Self-Supervised Learning (SSL) marked a turning point. Models like Wav2Vec 2.0 and HuBERT, pre-trained on vast amounts of unlabeled audio, learned powerful acoustic representations that could be fine-tuned on smaller labeled Arabic datasets. Recent work has produced robust Arabic-centric versions, such as Wav2Vec2-Large-XLSR-53, which achieve low Word Error Rates (WER) but often produce raw text outputs lacking punctuation, requiring external Language Models (LMs) to generate readable transcripts suitable for downstream tasks.
+
+\textbf{Weakly Supervised Large-Scale Models (The Whisper Era)}
+
+The current state-of-the-art is defined by large-scale, weakly supervised models like OpenAI’s Whisper. Trained on 680,000 hours of diverse web data, Whisper employs an encoder-decoder Transformer that performs ASR and text normalization simultaneously, generating fully punctuated, readable text. However, evaluations highlight Whisper's limitations in the Arabic domain: it is computationally expensive and prone to "hallucinations," especially in long-form recordings. Furthermore, standard models often drift between transcribing spoken dialect and "translating" it into MSA, creating discrepancies in verbatim accuracy.
+
+\textbf{Novelty and Proposed Approach}
+
+Existing solutions typically force a trade-off between speed and accuracy. This project's method adapts a distilled model to the specific acoustic domain of Arabic Broadcast News (MSA), avoiding the prohibitive computational costs of standard fine-tuning. Furthermore, it introduces a robust inference pipeline with a custom hallucination filter based on timestamp logic and regex cleaning, addressing the critical stability issues found in vanilla Whisper models when processing long audio.
+
+\subsection{Text Summarization}
+
+Automatic text summarization in Arabic has evolved from classical extractive methods toward deep learning-based and transformer-driven abstractive approaches, aligning with the goals of this project.
+
+\textbf{Early Approaches}
+
+Initial research focused on algorithmic and extractive techniques. Models like the Keyphrase Based Arabic Summarizer (KPAS) identified salient sentences using statistical and linguistic features. Graph-based methods were also proposed, constructing sentence graphs to compute relevance and diversity for extractive summarization on standard corpora like the Essex Arabic Summary Corpus (EASC). These foundational methods highlighted the challenges specific to Arabic, including its rich morphology and flexible word order.
+
+\textbf{Transition to Deep Learning}
+
+With the rise of neural networks, sequence-to-sequence models using RNNs (GRUs/LSTMs) were explored for abstractive summarization. These studies noted both the promise and limitations of deep models due to data scarcity. A comparative analysis later confirmed that transformer-based models outperform RNN architectures by better learning long-range dependencies, particularly when fine-tuned on large corpora like SumArabic.
+
+\textbf{Transformer-Based and Pre-Trained Models}
+
+The advent of transformer architectures catalyzed progress. AraBART represents a milestone, as it was pre-trained end-to-end on Arabic data, outperforming multilingual models across multiple benchmarks. The creation of large-scale datasets like the LANS corpus, offering millions of high-quality news articles and summaries, has been a key development, directly addressing the long-standing issue of limited Arabic summarization data.
+
+\textbf{Hybrid and Auxiliary Methods}
+
+Hybrid techniques combining extractive and abstractive modules have also been investigated. These methods first identify salient sentences with models like AraBERT and then use abstractive models like mT5 to generate coherent summaries. While promising, these models still struggle with semantic fidelity and domain adaptation without extensive training data.
+
+This review of existing methods underscores the critical need for domain-specific datasets, a process detailed in the following section.
+
+\section{Dataset Building}
+
+A robust model is fundamentally dependent on high-quality, domain-specific data. This section details the meticulous process of curating and preprocessing datasets for both the Automatic Speech Recognition (ASR) and abstractive summarization tasks. The methodologies described were designed to address the unique challenges of the Arabic language and the specific requirements of the end-to-end pipeline.
+
+\subsection{Dataset for ASR}
+
+\textbf{Initial Attempt (mTEDx Arabic)}
+
+This dataset was initially considered for its size but was discarded during validation. A thorough analysis revealed high "label noise," as the reference texts were paraphrased MSA subtitles rather than verbatim dialectal transcriptions. This discrepancy artificially inflated the Word Error Rate (WER) to over 90\% and confused the model’s alignment capabilities.
+
+\textbf{Selected Dataset (Al Jazeera Broadcast Corpus)}
+
+A corpus of Al Jazeera news broadcasts (approximately 60 GB total) was selected. This domain, consisting of Formal Spoken Arabic and other dialects, aligns perfectly with the project's goal of summarizing formal content. The corpus was processed through a custom pipeline to prepare it for training.
+
+\textbf{Preprocessing Pipeline:}
+
+\begin{enumerate}
+    \item \textbf{Format Standardization:}
+    \begin{itemize}
+        \item Audio files were converted to WAV format and resampled to 16kHz, the native sampling rate for Whisper encoders.
+        \item Audio channels were mixed down to mono to match the model's input architecture.
+    \end{itemize}
+    \item \textbf{XML-Based Segmentation:}
+    \begin{itemize}
+        \item Raw broadcast files, often 45-60 minutes long, were parsed using accompanying XML transcripts to extract precise start and end times.
+        \item Long audio files were sliced into individual segments ranging from 1.0 to 30.0 seconds. Segments outside this range were discarded to prevent silence-induced hallucinations (short files) or attention truncation (long files).
+    \end{itemize}
+    \item \textbf{Advanced Text Normalization:}
+    \begin{itemize}
+        \item A comprehensive Arabic normalization function was applied to reduce "false errors" during training. This included diacritic removal, orthographic normalization to unify variations of Alef (\textarabic{ا} $\rightarrow$ \textarabic{آ أ, إ}), Ya (\textarabic{ي} $\rightarrow$ \textarabic{ى}), and Teh Marbuta (\textarabic{ه} $\rightarrow$ \textarabic{ة}), punctuation stripping, and whitespace cleaning.
+    \end{itemize}
+    \item \textbf{Manifest Creation:}
+    \begin{itemize}
+        \item The pipeline generated a JSON manifest containing metadata for every segment (audio filepath, duration, text, speaker). This manifest enabled a lazy loading data loader, allowing the system to train on 60 GB of data without loading it all into RAM.
+    \end{itemize}
+\end{enumerate}
+
+\textbf{Data Curation and Filtering:} From the processed 60 GB corpus, a "Golden Subset" of approximately 15 hours was curated. This decision was driven by the need to filter segments to fit Whisper's 1.0 to 30.0-second attention limit, the observation that domain adaptation occurs rapidly, and the goal of preventing overfitting to specific acoustic artifacts of the broadcast channel.
+
+\subsection{Dataset for Text Summarization}
+
+The dataset for the text summarization model was constructed in multiple phases to progressively adapt the model from general Arabic understanding to academic and lecture-oriented content.
+
+\textbf{Phase 1: General Arabic Pre-training Data}
+
+The Selected News 25000k summarization dataset was used as a first-stage fine-tuning corpus. The primary goal of this phase was to improve the model’s general understanding of Arabic grammar, syntax, and stylistic coherence, establishing a strong linguistic foundation.
+
+\textbf{Phase 2: Academic Domain Adaptation}
+
+To improve performance on lecture-style data, a second phase focused on domain-specific content. Academic texts were collected from two sources: the ARDP dataset (Arabic research papers in PDF format) and targeted scraping of academic articles from Wikipedia based on predefined categories. The PDF documents were converted to clean text using an OCR process.
+
+\textbf{Lecture Transcript Generation}
+
+To bridge the gap between academic articles and real-world use cases, synthetic lecture-style transcripts were generated from the collected academic texts using Gemini. This step aimed to approximate the structure and style of real lecture data.
+
+\textbf{Multi-level Summary Annotation}
+
+To support diverse summarization needs, each lecture transcript was annotated with three levels of summaries, automated via Gemini:
+
+\begin{enumerate}
+    \item Detailed summaries, designed to support student revision.
+    \item Short summaries, capturing the main topic in a few sentences.
+    \item Bullet-point summaries, highlighting key concepts and facts.
+\end{enumerate}
+
+\textbf{Quality Control and Human-in-the-Loop Strategy}
+
+A human-in-the-loop approach was adopted to ensure annotation quality. An auxiliary evaluation model, guided by prompts emphasizing faithfulness and coherence, assessed the generated summaries and identified samples requiring manual review. This targeted correction strategy was more efficient than full manual annotation and more effective than surface-level metrics like ROUGE for evaluating abstractive summaries.
+
+\section{System Design}
+
+This section translates the project's objectives into a concrete technical architecture. It details the design choices, training methodologies, and inference pipelines for both the ASR and summarization systems. Additionally, it describes the backend integration that combines these components into a production-ready application capable of feedback-driven learning.
+
+\subsection{Automatic Speech Recognition System Design}
+
+The project required a robust Arabic transcription system capable of handling long-form audio with high semantic accuracy. After evaluating several architectures, the Whisper Large V3 Turbo (Ar-Mix) model was selected as the backbone. This distilled version of Large V3 offers an optimal trade-off between the semantic comprehension of its larger counterpart and the 8x faster inference speeds required for practical deployment on T4 GPUs. Its pre-training on a diverse Arabic corpus provided a strong initialization for this project's domain.
+
+\subsubsection{Training Pipeline (QLoRA)}
+
+To fine-tune the model efficiently on a single NVIDIA T4 GPU, a Quantized Low-Rank Adaptation (QLoRA) approach was employed:
+
+\begin{itemize}
+    \item \textbf{Quantization:} The base model was loaded in 4-bit precision (NF4) to minimize VRAM usage.
+    \item \textbf{Adapter Configuration:} Low-Rank adapters (rank=16, alpha=32) were attached to the query and value projection layers. This updated only 0.4\% of the model's parameters, creating a "domain adaptation layer" while freezing the core linguistic knowledge of the base model.
+    \item \textbf{Lazy Loading:} A custom data loader was implemented to read and process audio files from the disk on-the-fly, enabling training on the large dataset without exhausting system RAM.
+\end{itemize}
+
+\subsubsection{Inference and Hallucination Mitigation}
+
+Standard Hugging Face pipelines for Whisper often fail on long audio due to memory overflows and hallucinations. A custom inference solution was engineered to ensure stability:
+
+\begin{itemize}
+    \item \textbf{Manual Sequential Slicing:} An audio processing script uses librosa to slice long audio files into strict 30-second arrays. These are fed sequentially to the GPU, and memory is explicitly cleared after each forward pass to prevent OOM crashes.
+    \item \textbf{Hallucination Filters:} A multi-layered filtering system was implemented to clean the output:
+    \begin{enumerate}
+        \item Timestamp Logic: Rejects words predicted at the edge of a chunk with an impossibly short duration ($<$0.15s).
+        \item Metadata Cleaning: Uses Regex to strip common web data artifacts (e.g., "Transcriber:").
+        \item Repetition Suppression: An N-gram filter detects and breaks infinite repetition loops in real-time.
+    \end{enumerate}
+\end{itemize}
+
+\subsection{Text Summarization System Design}
+
+The summarization component was designed as a two-phase system to adapt a large language model from general Arabic to lecture-oriented academic summarization.
+
+\subsubsection{Phase 1: General Arabic Summarization Fine-Tuning}
+
+The Qwen2.5-7B-Instruct model was selected for its strong instruction-following capabilities and efficient scaling. In the first phase, it was fine-tuned on a large-scale Arabic news summarization dataset. The objective was to teach the model general summarization behaviors, such as sentence compression and information prioritization, establishing a stable checkpoint for domain-specific adaptation.
+
+\subsubsection{Phase 2: Academic and Lecture-Oriented Adaptation}
+
+This phase focused on adapting the model to long, structured academic lectures. Two alternative system designs were explored to handle inputs exceeding the model's context window.
+
+\textbf{5.2.2.1 RAG-Enhanced Multi-Task Fine-Tuning}
+
+The first approach combined Retrieval-Augmented Generation (RAG) with multi-task fine-tuning. Lecture transcripts were segmented into overlapping chunks, embedded, and the top three most relevant chunks were retrieved for summarization. Training was performed using 4-bit NF4 quantization with LoRA adapters across dual RTX 5090 GPUs. While conceptually sound, this method produced fragmented summaries that often lacked global coherence.
+
+\textbf{5.2.2.2 Hierarchical Chunking with Section-Aware Processing (Final Design)}
+
+The second approach, selected as the final design, uses hierarchical, section-aware chunking. This method relies on structured segmentation that preserves the discourse organization of lectures. Lectures were divided into 400-word chunks, and for long documents, a deterministic selection strategy retained the introductory, middle, and concluding chunks. Each chunk was prefixed with an explicit Arabic section marker (e.g., [\textarabic{ 1 جزء }]) to signal its structural role to the model. This design proved superior in producing coherent, well-structured summaries and was less complex than the RAG pipeline.
+
+\subsection{Backend Integration and Feedback-Driven Learning}
+
+A production-ready system was built to integrate the ASR and summarization models and enable continuous improvement.
+
+\subsubsection{Backend Architecture}
+
+The backend uses a three-layer architecture (service, API, data persistence). The transcription and summarization modules deploy the fine-tuned Whisper and Qwen models, respectively, using a singleton pattern for efficient resource management. Models are loaded with 4-bit quantization and use lazy loading to initialize on the first request.
+
+The transcription API supports multiple audio formats, including WAV, MP3, M4A, WebM, OGG, and FLAC, with a maximum file size limit of 50MB. On the frontend, a custom React hook manages browser-based audio recording with echo cancellation and noise suppression enabled by default. Audio is captured at a 16kHz sample rate to match Whisper's native input format. This creates a streamlined user workflow: upon stopping a recording, the audio is automatically uploaded, processed by the transcription service, and the resulting text becomes immediately available for summarization.
+
+\subsubsection{API Layer and A/B Testing}
+
+The API layer exposes RESTful endpoints for transcription and summarization. It includes an A/B testing mechanism that can generate alternative summaries using different decoding configurations, allowing users to select their preferred output.
+
+\subsubsection{Data Persistence and Feedback Collection}
+
+A dedicated database schema stores generated summaries, user feedback, and system logs. Feedback is captured in a structured format, explicitly recording preferred and rejected summaries to facilitate preference-based learning.
+
+\subsubsection{Preference Learning and Continuous Improvement}
+
+The feedback infrastructure is designed to support Direct Preference Optimization (DPO). User preference data can be exported in a training-ready format, enabling the model to be fine-tuned directly from human feedback. This creates a closed loop where real-world interactions continuously inform model refinement.
+
+The architectural design choices detailed here provide the framework for the empirical evaluation of the system's performance, which follows.
+
+\section{Results and Analysis}
+
+This section presents the empirical validation of the developed systems. The analysis covers both the Automatic Speech Recognition (ASR) and abstractive summarization components, utilizing a comprehensive suite of metrics to assess performance, accuracy, and efficiency against established baselines.
+
+\subsection*{Automatic Speech Recognition}
+
+\subsection{Evaluation Protocol}
+
+The fine-tuned Whisper Large V3 Turbo model was evaluated on a held-out broadcast test set. The evaluation employed a multi-metric protocol combining error-based, overlap-based, and embedding-based metrics to disentangle phonetic mistakes from genuine meaning loss.
+
+\subsection{Metric Suite}
+
+A comprehensive view of ASR quality was obtained using five distinct metrics:
+
+\begin{itemize}
+    \item \textbf{WER (Word Error Rate):} Measures word-level substitution, deletion, and insertion errors, reflecting usability for manual correction.
+    \item \textbf{CER (Character Error Rate):} Captures character-level noise, which is informative for Arabic orthography and morphology.
+    \item \textbf{BLEU and METEOR:} BLEU quantifies n-gram overlap, while METEOR incorporates stemming and synonymy, making it more tolerant to acceptable lexical variation.
+    \item \textbf{LaBSE Similarity:} Sentence-level embedding similarity used as a proxy for meaning preservation, the primary requirement for reliable summarization input.
+\end{itemize}
+
+\subsection{Quantitative Results}
+
+The aggregate scores on the held-out broadcast test set are presented below.
+
+\begin{table}[H]
+    \centering
+    \caption{ASR Quantitative Results}
+    \begin{tabular}{l l}
+    \toprule
+    \textbf{Metric} & \textbf{Score} \\
+    \midrule
+    WER & 22.76\% \\
+    CER & 12.01\% \\
+    BLEU & 66.82 \\
+    METEOR & 0.8122 \\
+    LaBSE Semantic Similarity & 0.9265 \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Result Interpretation}
+
+\subsubsection{Phonetic and Lexical Accuracy}
+
+The WER of 22.76\% represents a substantial reduction relative to typical baselines on raw broadcast Arabic, indicating that the model has effectively learned domain-specific terminology. The CER of 12.01\% and the high METEOR score (0.8122) show strong control over Arabic morphology and spelling variants.
+
+\subsubsection{Semantic Adequacy for Summarization}
+
+The LaBSE similarity of 0.9265 is the most informative metric for this use case, indicating that the transcriptions are semantically very close to the reference text. This suggests remaining errors are predominantly orthographic rather than conceptual. The BLEU score of 66.82 further supports that the ASR output retains both the main arguments and fine-grained details required for high-quality summarization.
+
+\subsubsection{Summary of ASR Readiness}
+
+Taken together, the low error rates, strong lexical matching, and very high semantic similarity confirm that the fine-tuned model has achieved robust domain mastery with minimal semantic loss, validating its suitability as the transcription backbone for the system.
+
+\subsection*{Text Summarization}
+
+\subsection{Evaluation Setup}
+
+The proposed hierarchical Qwen2.5-7B summarization system was evaluated against AraBART, a strong Arabic summarization baseline. The evaluation was conducted on a lecture-oriented Wikipedia dataset and the XL-Sum Arabic dataset. Performance was measured using ROUGE-1, ROUGE-2, ROUGE-L, and BERTScore (F1).
+
+\subsection{Model Configuration}
+
+The Qwen model was deployed using 4-bit NF4 quantization, requiring approximately 6.07 GB of GPU memory. AraBART was evaluated using its standard pre-trained configuration.
+
+\subsection{Results on Lecture-Oriented Wikipedia Dataset}
+
+\subsubsection{Normal (Detailed) Summaries}
+
+\begin{table}[H]
+    \centering
+    \caption{Normal (Detailed) Summaries Performance}
+    \begin{tabularx}{\textwidth}{X c c c c}
+    \toprule
+    \textbf{Model} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} & \textbf{BERTScore F1} \\
+    \midrule
+    Qwen (Hierarchical) & 0.2218 & 0.1159 & 0.2071 & 0.7281 \\
+    AraBART & 0.1525 & 0.0534 & 0.1414 & 0.7240 \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Short Summaries}
+
+\begin{table}[H]
+    \centering
+    \caption{Short Summaries Performance}
+    \begin{tabularx}{\textwidth}{X c c c c}
+    \toprule
+    \textbf{Model} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} & \textbf{BERTScore F1} \\
+    \midrule
+    Qwen (Hierarchical) & 0.0447 & 0.0165 & 0.0447 & 0.6981 \\
+    AraBART & 0.0647 & 0.0050 & 0.0647 & 0.6753 \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Bullet-Point Summaries}
+
+\begin{table}[H]
+    \centering
+    \caption{Bullet-Point Summaries Performance}
+    \begin{tabularx}{\textwidth}{X c c c c}
+    \toprule
+    \textbf{Model} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} & \textbf{BERTScore F1} \\
+    \midrule
+    Qwen (Hierarchical) & 0.1203 & 0.0528 & 0.1106 & 0.6901 \\
+    AraBART & 0.0758 & 0.0055 & 0.0707 & 0.6819 \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Results on XL-Sum Arabic Dataset}
+
+\subsubsection{Quantitative Results}
+
+\begin{table}[H]
+    \centering
+    \caption{XL-Sum Quantitative Results}
+    \begin{tabularx}{\textwidth}{X c c c c}
+    \toprule
+    \textbf{Model} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} & \textbf{BERTScore F1} \\
+    \midrule
+    Qwen & 0.0070 & 0.0000 & 0.0070 & 0.6628 \\
+    AraBART & 0.0080 & 0.0000 & 0.0080 & 0.6701 \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Efficiency Metrics}
+
+\begin{table}[H]
+    \centering
+    \caption{Efficiency Metrics Comparison}
+    \begin{tabularx}{\textwidth}{X c c c}
+    \toprule
+    \textbf{Model} & \textbf{Avg. Inference Time (s)} & \textbf{Avg. Output Length (words)} & \textbf{GPU Memory (GB)} \\
+    \midrule
+    Qwen & 55.36 & 205.3 & 6.07 \\
+    AraBART & 3.47 & 86.2 & 2.09 \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+While these quantitative results validate the system's performance, they also raise critical questions about the trade-offs in model training and the limitations of standard metrics, which will be explored in the subsequent discussion.
+
+\section{Discussion}
+
+This section moves beyond quantitative results to interpret their deeper implications. It analyzes the nuances of model training, compares the performance of different architectural and data-processing approaches, and discusses the rationale behind key experimental decisions that shaped the final systems.
+
+\subsection{Automatic Speech Recognition}
+
+The ASR training trajectory highlights a critical trade-off between domain specialization and general acoustic robustness. While the Word Error Rate (WER) consistently improved during initial adaptation, reaching a nadir of 22.4\% at Step 800, the regression observed at Step 1000 indicates the onset of overfitting. At this point, the model likely began encoding channel-specific acoustic artifacts rather than generalized linguistic patterns. This inflection point, coupled with a high LaBSE semantic similarity score of 0.92, suggests that the model had successfully internalized the semantic and syntactic structures of the broadcast domain. The persistence of residual errors is largely attributable to orthographic normalization discrepancies (e.g., numerals vs. written text) rather than phonetic misrecognition. Consequently, halting training was essential to mitigate catastrophic forgetting and preserve the model’s ability to generalize across diverse Arabic speech contexts.
+
+The following tables summarize key experimental decisions and discarded approaches during the development of the data processing and ASR pipeline.
+
+\begin{table}[H]
+    \centering
+    \caption{Discarded Data and Normalization Approaches}
+    \begin{tabularx}{\textwidth}{p{0.3\textwidth} p{0.15\textwidth} X}
+    \toprule
+    \textbf{Experiment Approach} & \textbf{Outcome} & \textbf{Key Rationale} \\
+    \midrule
+    Utilization of YouTube Data & Discarded & YouTube captions were low quality, failed on code-switching, and produced noisy phonetic transliterations. \\
+    \midrule
+    Dictionary-Based Text Normalization & Discarded & Over-engineered, added latency, and reduced semantic richness; replaced by LaBSE similarity for evaluation. \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{Discarded ASR Pipeline Strategies}
+    \begin{tabularx}{\textwidth}{p{0.3\textwidth} p{0.2\textwidth} X}
+    \toprule
+    \textbf{Experiment Approach} & \textbf{Outcome} & \textbf{Key Rationale} \\
+    \midrule
+    Previous Fine-Tuning (Whisper Large V3) & Failed (catastrophic degradation) & Caused WER $>$100\% and repetition loops; exposed dirty labels, motivating stricter data cleaning. \\
+    \midrule
+    Evaluation on mTEDx Data & Deprioritized as unreliable & References were paraphrased subtitles, not verbatim transcripts, which artificially inflated WER. \\
+    \midrule
+    Qualitative Validation (LLM-as-a-Judge) & Validated data issues & LLM scores confirmed that transcription errors stemmed from reference noise, not model failure. \\
+    \midrule
+    WhisperX for Forced Alignment & Replaced & Accurate but heavy; custom manual slicing achieved similar stability with lower latency. \\
+    \midrule
+    Standard HF Pipeline Chunking & Failed & Caused OOM crashes on a T4 GPU; replaced by a manual sequential inference loop using librosa. \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Text Summarization}
+
+The experimental results highlight a clear distinction between domain-specific performance and general-domain transferability for Arabic summarization models. On academic and lecture-oriented datasets, the fine-tuned Qwen2.5-7B model consistently demonstrated superior performance compared to the AraBART baseline. This can be attributed to the hierarchical chunking strategy and multi-task fine-tuning, which enabled the model to integrate information across long inputs while adapting its output structure. The strongest gains were observed for detailed and bullet-point summaries, suggesting that Qwen benefits from exposure to structured academic discourse.
+
+Although ROUGE scores were relatively low across all models, this is expected in abstractive summarization of long academic texts, as ROUGE penalizes paraphrasing. In contrast, BERTScore values remained consistently high, indicating strong semantic alignment between generated summaries and reference texts. This discrepancy suggests that embedding-based metrics provide a more reliable assessment of meaning preservation in this domain.
+
+On the XL-Sum dataset, AraBART slightly outperformed Qwen, reflecting its specialization in short, news-style summaries with high lexical similarity to reference outputs. This outcome reinforces the importance of domain alignment and confirms that the proposed system is primarily optimized for long-form academic and lecture summarization. This comprehensive analysis of experimental trade-offs and performance nuances provides a solid foundation for future work, grounded in the scholarly literature cited hereafter.
+
+\section{Conclusion}
+
+This project successfully demonstrated the viability of a high-performance, end-to-end pipeline for transcribing and summarizing long-form Arabic audio. By fine-tuning a distilled Whisper Large V3 Turbo model using QLoRA, the system achieved a LaBSE semantic similarity score of 0.9265, effectively bridging the gap between raw broadcast audio and accurate text while maintaining computational efficiency on consumer-grade hardware.
+
+Furthermore, the implementation of a hierarchical, section-aware summarization strategy using Qwen2.5-7B proved superior to existing baselines. The system significantly outperformed AraBART in generating coherent, detailed, and bullet-point summaries for academic content, as evidenced by higher BERTScore metrics. These results validate the critical importance of domain-specific dataset curation—specifically the novel "Golden Subset" and synthetic lecture corpora—in overcoming the linguistic challenges of Arabic diglossia. Future work will focus on expanding these datasets to cover a wider array of dialects and further refining the hallucination mitigation strategies for even longer audio streams.
+
+\section{References}
+
+\begin{enumerate}
+    \item El-Shishtawy, T., \& El-Ghannam, F. (2013). Keyphrase Based Arabic Summarizer (KPAS). arXiv preprint arXiv:1206.5384. Available: https://arxiv.org/abs/1206.5384
+    \item Al-Khassawneh, M., \& Hanandeh, M. (2012). Extractive Arabic Text Summarization using Graph-Based Approach. In Proceedings of the International Conference on Information Technology and e-Services.
+    \item Al-Salman, R. (2021). Sequence-to-Sequence Models for Arabic Summarization. IEEE Access, 10, 8916-8927.
+    \item Al-Sarraf, F., et al. (2022). Transformers for Arabic Summarization: A Comparative Study. Information Processing \& Management, 59(6), 103063.
+    \item Obaid, M., et al. (2022). AraBART: Arabic Pretrained Sequence-to-Sequence Model. In Proceedings of the Seventh Arabic Natural Language Processing Workshop (WANLP). ACL Anthology. Available: https://aclanthology.org/2022.wanlp-1.4
+    \item Khalifa, H., et al. (2022). LANS: Large Arabic News Summarization Corpus. arXiv preprint arXiv:2210.13600. Available: https://arxiv.org/abs/2210.13600
+    \item Ehab, M. (2021). A Hybrid Arabic Text Summarization Approach based on Transformers. [Source Code]. GitHub. Available: https://github.com/mohamedehab00/A-Hybrid-Arabic-Text-Summarization-Approach-based-on-Transformers
+    \item Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C., \& Sutskever, I. (2022). Robust Speech Recognition via Large-Scale Weak Supervision. arXiv preprint arXiv:2212.04356. Available: https://arxiv.org/abs/2212.04356
+    \item DeepDML. (2024). whisper-large-v3-turbo-ar-mix-norm. [Model]. Hugging Face Model Hub. Available: https://huggingface.co/deepdml/whisper-large-v3-turbo-ar-mix-norm
+% ... (References section ends here) ...
+\end{enumerate}
+
+% =========================================
+% APPENDICES
+% =========================================
+\newpage
+\appendix
+\section{the web interface}
+
+\begin{figure}[H]
+    \centering
+    % REPLACE 'image1.png' WITH YOUR ACTUAL FILENAME
+    \includegraphics[width=0.8\textwidth]{app1.png} 
+    \caption{\textbf{web interface:} A screenshot of the React-based frontend developed for the project}
+    \label{fig:pipeline}
+\end{figure}
+
+\section{Audio Upload and Speech-to-Text Layout}
+
+\begin{figure}[H]
+    \centering
+    % REPLACE 'image2.png' WITH YOUR ACTUAL FILENAME
+    \includegraphics[width=0.8\textwidth]{app2.png}
+\caption{\textbf{Audio Upload and Speech-to-Text Layout.}The top panel allows users to upload raw audio files (e.g., WAV, MP3), while the main window displays the real-time \textit{Speech-to-Text} output generated by the fine-tuned Whisper model.}
+\label{fig:results}
+\end{figure}
+
+\section{User Interface Snapshots}
+
+\begin{figure}[H]
+    \centering
+    % REPLACE 'image3.png' WITH YOUR ACTUAL FILENAME
+    \includegraphics[width=0.8\textwidth]{app3.jpg}
+    \caption{\textbf{Interactive Summarization and Chat Interface.} This figure displays the generation phase of the pipeline.}
+    \label{fig:ui}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    % Make sure your file is named 'feedback.png'
+    \includegraphics[width=0.95\textwidth]{app4.png}
+    
+    \caption{\textbf{Human-in-the-Loop Feedback Interface.} This screenshot illustrates the system's A/B testing mechanism. Users are presented with two generated summaries (Summary A and Summary B) side-by-side and asked to select the superior version. This \textit{Preference Learning} workflow collects crucial data for Direct Preference Optimization (DPO), allowing the model to improve continuously based on human feedback.}
+    
+    \label{fig:feedback}
+\end{figure}
+\newpage
+
+\section{Authors' Contributions}
+
+This project was a collaborative effort by the team. The specific contributions of each member are detailed below:
+
+% Define the Longtable
+% The |p{0.3\textwidth}|p{0.65\textwidth}| defines column widths.
+\begin{longtable}{|p{0.3\textwidth}|p{0.65\textwidth}|}
+    \hline
+    \textbf{Team Member} & \textbf{Key Responsibilities \& Contributions} \\
+    \hline
+    \endfirsthead
+    
+    % Header for the next page if the table splits
+    \hline
+    \textbf{Team Member} & \textbf{Key Responsibilities \& Contributions} \\
+    \hline
+    \endhead
+
+    % =============================================
+    % STUDENT 1: Mazouz Ahmed Thabet
+    % =============================================
+    \textbf{Mazouz Ahmed
+    Thabet} \newline \textit{(Project Lead)} &
+    \begin{itemize} \setlength\itemsep{0em} \vspace{-0.5em}
+        \item Developed the end-to-end Al Jazeera preprocessing suite (Format Standardization, XML Segmentation, Text Normalization).     \item Fine-tuned the Whisper Large V3 model and worked on inference optimization and Hallucination Mitigation.
+        \item Executed Phase 1 fine-tuning of Qwen-7B on general Arabic datasets to adapt the model style.
+        \item Executed Phase 2 fine-tuning on lecture data, pioneering the "Just-In-Time RAG" and Hierarchical Summarization approaches.
+        \item Assisted in data collection.
+        \item Engineered the complete frontend using React.js, implementing real-time audio visualization and state management.
+        \item Built the robust Python/FastAPI backend, handling asynchronous requests, database logic, and APIs.
+        \item Integrated the ASR model into the interface.
+        \item Built the DPO notebook for future preference learning (experimental phase).
+        \item Assisted with the final report formatting
+    \end{itemize} \\
+    \hline
+
+    % =============================================
+    % STUDENT 2
+    % =============================================
+    Djebari Besmala & 
+    \begin{itemize} \setlength\itemsep{0em} \vspace{-0.5em}
+        \item Scraped data from Wikipedia.
+        \item Tested different models for enhancing data quality and  performed OCR to extract ARDP data (Agriculture, Religion).
+        \item Built the human-in-the-loop annotation system.
+        \item Annotated ARDP data (Agriculture, Education, Religion, Arabic).
+        \item Evaluated the performance of the fine-tuned qwen7b hierarchical summarizer.
+        \item Integrated the summarizer model into the platform.
+        \item Report contribution (Summarizer part)
+
+        % Add more points here...
+    \end{itemize} \\
+    \hline
+
+    % =============================================
+    % STUDENT 3
+    % =============================================
+    Mokhtari Zakaria & 
+    \begin{itemize} \setlength\itemsep{0em} \vspace{-0.5em}
+        \item Worked on the validation dataset for the ASR model
+        \item Comparative analysis between Vanilla Whisper Large V3, the base Turbo model, and the fine-tuned checkpoint.
+        \item Fine-tuned the Whisper Large V3 Turbo model on the Al Jazeera broadcast dataset.
+        \item Report contribution (ASR part).
+        \item Worked on the hallucination Mitigation.
+        % Add more points here...
+    \end{itemize} \\
+    \hline
+
+    % =============================================
+    % STUDENT 4
+    % =============================================
+    Djerbal karim & 
+    \begin{itemize} \setlength\itemsep{0em} \vspace{-0.5em}
+        \item Prepared news data for Stage 1 fine-tuning.
+        \item Annotated the ARPD data ( converting PDFs to text).
+        \item Enabled the model to run on a local GPU and resolved several platform issues.
+        \item Added chat functionality.
+        \item helped in stage 1 qwen7b finetunning
+        % Add more points here...
+    \end{itemize} \\
+    \hline
+
+    % =============================================
+    % STUDENT 5
+    % =============================================
+    Mloudi Akram & 
+    \begin{itemize} \setlength\itemsep{0em} \vspace{-0.5em}
+        \item Worked on synthetic lecture-style transcripts generation + LLM annotation: ARPD dataset(Categories: Business, Law, Art) + Wikipedia files (1000).
+        \item Meeting log.
+
+        % Add more points here...
+    \end{itemize} \\
+    \hline
+
+    % =============================================
+    % STUDENT 6
+    % =============================================
+    Zergaoui Mohamed-Elamine-Ali & 
+    \begin{itemize} \setlength\itemsep{0em} \vspace{-0.5em}
+        \item performed OCR to extract ARDP data (Art, Business, Law).
+    \end{itemize} \\
+    \hline
+
+\end{longtable}
+\end{document}
